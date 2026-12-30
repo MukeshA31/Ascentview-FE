@@ -1,0 +1,13 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ascentview-frontend
+    restart: unless-stopped
+    networks:
+      - ascentview_net
+
+networks:
+  ascentview_net:
+    external: true
