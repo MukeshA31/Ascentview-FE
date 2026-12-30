@@ -20,15 +20,13 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build -- --configuration=production
-      - name: Deploy Frontend to VPS
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Upload static bundle to VPS
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          command_timeout: 20m
-          script: |
-            cd /opt/ascentview/frontend
-            git fetch origin main
-            git reset --hard origin/main
-            docker compose up -d --build frontend
+          source: "dist/ascentview-web/browser/*"
+          target: "/opt/ascentview/frontend/dist"
+          strip_components: 3
+          overwrite: true
