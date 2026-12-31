@@ -7,7 +7,7 @@ export interface PineCompileResult {
   isOverlay: boolean;
   inputs: ICustomIndicatorInput[];
   plots: ICustomIndicatorPlot[];
-  engineType?: 'formula' | 'luxalgo-smc';
+  engineType?: 'formula' | 'luxalgo-smc' | 'volume-profile';
   error?: string;
 }
 
@@ -322,6 +322,19 @@ export function compilePineScript(source: string, fallbackName = 'My script'): P
         { id: 'order_blocks', label: 'Order Blocks', formula: 'close', color: '#3179f5', lineWidth: 1, plotType: 'line' },
         { id: 'fvg', label: 'Fair Value Gaps', formula: 'close', color: '#00ff68', lineWidth: 1, plotType: 'line' },
       ],
+    };
+  }
+
+  const isVolumeProfile = /\bvp_num_bars\b|\bcalculate_vp\s*\(|\bVolume Profile\b/i.test(source);
+  if (isVolumeProfile) {
+    return {
+      ok: true,
+      name: name || 'Volume Profile',
+      shortName: shortName || 'VP',
+      isOverlay: true,
+      engineType: 'volume-profile',
+      inputs,
+      plots: [],
     };
   }
 

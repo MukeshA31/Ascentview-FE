@@ -766,8 +766,9 @@ IndicatorRegistry.register({
     isOverlay: true,
     inputs: [
       { id: 'lookbackDepth', label: 'Lookback Depth', type: 'number', defaultValue: 200, min: 10, max: 3000 },
-      { id: 'numBars', label: 'Number of Volume Bars', type: 'number', defaultValue: 100, min: 10, max: 490 },
+      { id: 'numBars', label: 'Number of Volume Bars', type: 'number', defaultValue: 200, min: 10, max: 490 },
       { id: 'barLenMult', label: 'Bar Length Multiplier (%)', type: 'number', defaultValue: 20, min: 1, max: 50 },
+      { id: 'rightOffset', label: 'Right Offset (bars)', type: 'number', defaultValue: 70, min: 0, max: 400 },
       { id: 'volumeType', label: 'Volume Type', type: 'select', defaultValue: 'Both', options: [{ label: 'Both', value: 'Both' }, { label: 'Bullish', value: 'Bullish' }, { label: 'Bearish', value: 'Bearish' }] },
       { id: 'vaPercent', label: 'Value Area (%)', type: 'number', defaultValue: 68, min: 5, max: 95 },
       { id: 'displayPoc', label: 'Display PoC', type: 'boolean', defaultValue: true },
@@ -776,8 +777,9 @@ IndicatorRegistry.register({
     ],
     defaultInputs: {
       lookbackDepth: 200,
-      numBars: 100,
+      numBars: 200,
       barLenMult: 20,
+      rightOffset: 70,
       volumeType: 'Both',
       vaPercent: 68,
       displayPoc: true,
@@ -793,8 +795,9 @@ IndicatorRegistry.register({
     const n = candles.length;
     if (n < 2) return { plots: {}, lines: [] };
     const lookback = Math.min(n, Math.max(10, Number(inputs['lookbackDepth'] ?? 200)));
-    const numBars = Math.min(490, Math.max(10, Number(inputs['numBars'] ?? 100)));
+    const numBars = Math.min(490, Math.max(10, Number(inputs['numBars'] ?? 200)));
     const barLenMult = Math.min(50, Math.max(1, Number(inputs['barLenMult'] ?? 20)));
+    const rightOffset = Math.min(400, Math.max(0, Number(inputs['rightOffset'] ?? 70)));
     const volumeType = String(inputs['volumeType'] ?? 'Both');
     const vaPercent = Math.min(95, Math.max(5, Number(inputs['vaPercent'] ?? 68)));
     const displayPoc = inputs['displayPoc'] !== false;
@@ -847,23 +850,23 @@ IndicatorRegistry.register({
     }
 
     const scaleVol = (v: number) => Math.max(1, Math.round((v / maxVol) * lookback * (barLenMult / 100)));
-    const x2 = n - 1;
+    const x2 = (n - 1) + rightOffset;
     const lines: any[] = [];
     for (let j = 0; j < numBars; j++) {
       const w = scaleVol(volumes[j]);
       const y = lowest + priceInterval * j;
       const color = j === maxIdx ? '#ef4444' : (displayVa && j >= vaDn && j <= vaUp ? '#3b82f6' : 'rgba(148,163,184,0.55)');
-      lines.push({ x1: Math.max(startIdx, x2 - w), y1: y, x2, y2: y, color, width: 2 });
+      lines.push({ x1: x2 - w, y1: y, x2, y2: y, color, width: 1 });
     }
     if (displayPoc) {
       const pocY = lowest + priceInterval * maxIdx;
-      lines.push({ x1: startIdx, y1: pocY, x2: Math.max(startIdx, x2 - scaleVol(maxVol) - 2), y2: pocY, color: '#ef4444', width: 1.5 });
+      lines.push({ x1: startIdx, y1: pocY, x2: x2 - scaleVol(maxVol) - 10, y2: pocY, color: '#ef4444', width: 1 });
     }
     if (displayVa && displayVaLines) {
       const vahY = lowest + priceInterval * vaUp;
       const valY = lowest + priceInterval * vaDn;
-      lines.push({ x1: startIdx, y1: vahY, x2: Math.max(startIdx, x2 - scaleVol(volumes[vaUp]) - 2), y2: vahY, color: '#3b82f6', width: 1 });
-      lines.push({ x1: startIdx, y1: valY, x2: Math.max(startIdx, x2 - scaleVol(volumes[vaDn]) - 2), y2: valY, color: '#3b82f6', width: 1 });
+      lines.push({ x1: startIdx, y1: vahY, x2: x2 - scaleVol(volumes[vaUp]) - 10, y2: vahY, color: '#3b82f6', width: 1 });
+      lines.push({ x1: startIdx, y1: valY, x2: x2 - scaleVol(volumes[vaDn]) - 10, y2: valY, color: '#3b82f6', width: 1 });
     }
     return { plots: {}, lines };
   }
