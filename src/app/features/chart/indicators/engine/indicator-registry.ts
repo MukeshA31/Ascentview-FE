@@ -755,3 +755,116 @@ IndicatorRegistry.register({
     return { plots: { plot: IndicatorMath.calculateAccumulationDistribution(candles) } };
   }
 });
+
+// 19. VOLUME PROFILE (Pine Script v6 by kv4coins)
+IndicatorRegistry.register({
+  metadata: {
+    type: 'volume_profile_kv4',
+    name: 'Volume Profile (VP)',
+    shortName: 'VP',
+    category: 'volume',
+    isOverlay: true,
+    inputs: [
+      { id: 'lookbackDepth', label: 'Lookback Depth', type: 'number', defaultValue: 200, min: 10, max: 3000 },
+      { id: 'numBars', label: 'Number of Volume Bars', type: 'number', defaultValue: 100, min: 10, max: 490 },
+      { id: 'barLenMult', label: 'Bar Length Multiplier (%)', type: 'number', defaultValue: 20, min: 1, max: 50 },
+      { id: 'volumeType', label: 'Volume Type', type: 'select', defaultValue: 'Both', options: [{ label: 'Both', value: 'Both' }, { label: 'Bullish', value: 'Bullish' }, { label: 'Bearish', value: 'Bearish' }] },
+      { id: 'vaPercent', label: 'Value Area (%)', type: 'number', defaultValue: 68, min: 5, max: 95 },
+      { id: 'displayPoc', label: 'Display PoC', type: 'boolean', defaultValue: true },
+      { id: 'displayVa', label: 'Display Value Area', type: 'boolean', defaultValue: true },
+      { id: 'displayVaLines', label: 'Display VA Lines', type: 'boolean', defaultValue: true }
+    ],
+    defaultInputs: {
+      lookbackDepth: 200,
+      numBars: 100,
+      barLenMult: 20,
+      volumeType: 'Both',
+      vaPercent: 68,
+      displayPoc: true,
+      displayVa: true,
+      displayVaLines: true
+    },
+    styles: [
+      { id: 'poc', label: 'PoC', defaultColor: '#ef4444', defaultWidth: 1, plotType: 'line' },
+      { id: 'va', label: 'Value Area', defaultColor: '#3b82f6', defaultWidth: 1, plotType: 'line' }
+    ]
+  },
+  execute(candles, inputs) {
+    const n = candles.length;
+    if (n < 2) return { plots: {}, lines: [] };
+    const lookback = Math.min(n, Math.max(10, Number(inputs['lookbackDepth'] ?? 200)));
+    const numBars = Math.min(490, Math.max(10, Number(inputs['numBars'] ?? 100)));
+    const barLenMult = Math.min(50, Math.max(1, Number(inputs['barLenMult'] ?? 20)));
+    const volumeType = String(inputs['volumeType'] ?? 'Both');
+    const vaPercent = Math.min(95, Math.max(5, Number(inputs['vaPercent'] ?? 68)));
+    const displayPoc = inputs['displayPoc'] !== false;
+    const displayVa = inputs['displayVa'] !== false;
+    const displayVaLines = inputs['displayVaLines'] !== false;
+
+    const startIdx = n - lookback;
+    let highest = -Infinity;
+    let lowest = Infinity;
+    for (let i = startIdx; i < n; i++) {
+      if (candles[i].high > highest) highest = candles[i].high;
+      if (candles[i].low < lowest) lowest = candles[i].low;
+    }
+    if (!Number.isFinite(highest) || highest <= lowest) return { plots: {}, lines: [] };
+
+    const priceInterval = (highest - lowest) / (numBars - 1);
+    const volumes = new Array<number>(numBars).fill(0);
+    for (let i = startIdx; i < n; i++) {
+      const c = candles[i];
+      const isBull = c.close >= c.open;
+      if (volumeType === 'Bullish' && !isBull) continue;
+      if (volumeType === 'Bearish' && isBull) continue;
+      for (let j = 0; j < numBars; j++) {
+        const lvl = lowest + priceInterval * j;
+        if (lvl >= c.low && lvl < c.high) volumes[j] += c.volume || 0;
+      }
+    }
+
+    let maxVol = 0;
+    let maxIdx = 0;
+    let sumVol = 0;
+    for (let j = 0; j < numBars; j++) {
+      sumVol += volumes[j];
+      if (volumes[j] > maxVol) { maxVol = volumes[j]; maxIdx = j; }
+    }
+    if (maxVol <= 0) return { plots: {}, lines: [] };
+
+    let vaDn = maxIdx;
+    let vaUp = maxIdx;
+    if (displayVa) {
+      const targetVa = sumVol * (vaPercent / 100);
+      let vaSum = maxVol;
+      while (vaSum < targetVa) {
+        const vUp = vaUp < numBars - 1 ? volumes[vaUp + 1] : 0;
+        const vDn = vaDn > 0 ? volumes[vaDn - 1] : 0;
+        if (vUp === 0 && vDn === 0) break;
+        if (vUp >= vDn) { vaSum += vUp; vaUp++; }
+        else { vaSum += vDn; vaDn--; }
+      }
+    }
+
+    const scaleVol = (v: number) => Math.max(1, Math.round((v / maxVol) * lookback * (barLenMult / 100)));
+    const x2 = n - 1;
+    const lines: any[] = [];
+    for (let j = 0; j < numBars; j++) {
+      const w = scaleVol(volumes[j]);
+      const y = lowest + priceInterval * j;
+      const color = j === maxIdx ? '#ef4444' : (displayVa && j >= vaDn && j <= vaUp ? '#3b82f6' : 'rgba(148,163,184,0.55)');
+      lines.push({ x1: Math.max(startIdx, x2 - w), y1: y, x2, y2: y, color, width: 2 });
+    }
+    if (displayPoc) {
+      const pocY = lowest + priceInterval * maxIdx;
+      lines.push({ x1: startIdx, y1: pocY, x2: Math.max(startIdx, x2 - scaleVol(maxVol) - 2), y2: pocY, color: '#ef4444', width: 1.5 });
+    }
+    if (displayVa && displayVaLines) {
+      const vahY = lowest + priceInterval * vaUp;
+      const valY = lowest + priceInterval * vaDn;
+      lines.push({ x1: startIdx, y1: vahY, x2: Math.max(startIdx, x2 - scaleVol(volumes[vaUp]) - 2), y2: vahY, color: '#3b82f6', width: 1 });
+      lines.push({ x1: startIdx, y1: valY, x2: Math.max(startIdx, x2 - scaleVol(volumes[vaDn]) - 2), y2: valY, color: '#3b82f6', width: 1 });
+    }
+    return { plots: {}, lines };
+  }
+});
