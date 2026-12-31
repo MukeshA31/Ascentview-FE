@@ -130,7 +130,7 @@ export interface ICustomIndicatorDefinition {
   inputs: ICustomIndicatorInput[];
   plots: ICustomIndicatorPlot[];
   referenceLevels: number[];
-  engineType?: 'formula' | 'luxalgo-smc';
+  engineType?: 'formula' | 'luxalgo-smc' | 'volume-profile';
   pineScript?: string;
   createdAt: number;
   updatedAt: number;

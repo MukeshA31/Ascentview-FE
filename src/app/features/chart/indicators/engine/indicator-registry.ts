@@ -765,15 +765,15 @@ IndicatorRegistry.register({
     category: 'volume',
     isOverlay: true,
     inputs: [
-      { id: 'lookbackDepth', label: 'Lookback Depth', type: 'number', defaultValue: 200, min: 10, max: 3000 },
-      { id: 'numBars', label: 'Number of Volume Bars', type: 'number', defaultValue: 200, min: 10, max: 490 },
-      { id: 'barLenMult', label: 'Bar Length Multiplier (%)', type: 'number', defaultValue: 20, min: 1, max: 50 },
-      { id: 'rightOffset', label: 'Right Offset (bars)', type: 'number', defaultValue: 70, min: 0, max: 400 },
-      { id: 'volumeType', label: 'Volume Type', type: 'select', defaultValue: 'Both', options: [{ label: 'Both', value: 'Both' }, { label: 'Bullish', value: 'Bullish' }, { label: 'Bearish', value: 'Bearish' }] },
-      { id: 'vaPercent', label: 'Value Area (%)', type: 'number', defaultValue: 68, min: 5, max: 95 },
-      { id: 'displayPoc', label: 'Display PoC', type: 'boolean', defaultValue: true },
-      { id: 'displayVa', label: 'Display Value Area', type: 'boolean', defaultValue: true },
-      { id: 'displayVaLines', label: 'Display VA Lines', type: 'boolean', defaultValue: true }
+      { id: 'lookbackDepth', label: 'Lookback Depth', type: 'number', default: 200, min: 10, max: 3000 },
+      { id: 'numBars', label: 'Number of Volume Bars', type: 'number', default: 200, min: 10, max: 490 },
+      { id: 'barLenMult', label: 'Bar Length Multiplier (%)', type: 'number', default: 20, min: 1, max: 50 },
+      { id: 'rightOffset', label: 'Right Offset (bars)', type: 'number', default: 70, min: 0, max: 400 },
+      { id: 'volumeType', label: 'Volume Type', type: 'select', default: 'Both', options: [{ label: 'Both', value: 'Both' }, { label: 'Bullish', value: 'Bullish' }, { label: 'Bearish', value: 'Bearish' }] },
+      { id: 'vaPercent', label: 'Value Area (%)', type: 'number', default: 68, min: 5, max: 95 },
+      { id: 'displayPoc', label: 'Display PoC', type: 'bool', default: true },
+      { id: 'displayVa', label: 'Display Value Area', type: 'bool', default: true },
+      { id: 'displayVaLines', label: 'Display VA Lines', type: 'bool', default: true }
     ],
     defaultInputs: {
       lookbackDepth: 200,
