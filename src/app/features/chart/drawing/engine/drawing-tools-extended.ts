@@ -597,7 +597,7 @@ export function registerExtendedDrawingTools(): void {
     requiredPoints: 1,
     render(ctx, drawing, transformer, candles) {
       if (drawing.points.length < 1 || candles.length === 0) return;
-      const startIdx = findBarIndex(candles, drawing.points[0].time);
+      const startIdx = Math.max(0, findBarIndex(candles, drawing.points[0].time));
       let cumPV = 0;
       let cumV = 0;
 
@@ -640,8 +640,9 @@ export function registerExtendedDrawingTools(): void {
         if (drawing.points.length < 2 || candles.length === 0) return;
         const i1 = findBarIndex(candles, drawing.points[0].time);
         const i2 = findBarIndex(candles, drawing.points[1].time);
-        const lo = Math.min(i1, i2);
-        const hi = Math.max(i1, i2);
+        const lo = Math.max(0, Math.min(i1, i2));
+        const hi = Math.min(candles.length - 1, Math.max(i1, i2));
+        if (lo > hi) return;
         let minP = Infinity, maxP = -Infinity;
         for (let i = lo; i <= hi; i++) {
           minP = Math.min(minP, candles[i].low);
