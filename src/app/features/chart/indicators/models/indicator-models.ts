@@ -9,7 +9,7 @@ export type IndicatorType =
   // Volatility
   | 'bollinger' | 'atr' | 'keltner' | 'donchian'
   // Volume
-  | 'volume' | 'vwap' | 'obv' | 'mfi' | 'volume_osc' | 'ad_line' | 'volume_profile_kv4'
+  | 'volume' | 'vwap' | 'obv' | 'mfi' | 'volume_osc' | 'ad_line' | 'volume_profile_kv4' | 'av_sofp_v11'
   // Other / Advanced Market Tools
   | 'anchored_vwap' | 'pivot_points'
   // User-created custom formula indicator
